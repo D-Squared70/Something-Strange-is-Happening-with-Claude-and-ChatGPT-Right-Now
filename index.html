@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agents Presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08080c;
+    --bg-subtle: #0e0e14;
+    --text: #e8e4dd;
+    --text-dim: #6b6760;
+    --text-muted: #3a3834;
+    --border: #1a1a22;
+    --ch1: #c7956d;
+    --ch2: #6aada7;
+    --ch3: #b87a8a;
+    --ch4: #8aab72;
+    --ch5: #c7b88a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    cursor: default;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, #1a1a22 0.5px, transparent 0.5px);
+    background-size: 32px 32px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #chapter-nav {
+    position: fixed; left: 40px; top: 50%; transform: translateY(-50%);
+    z-index: 100; display: flex; flex-direction: column; align-items: flex-start;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 14px; padding: 10px 0;
+    cursor: pointer; transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-dot-wrap { width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; }
+  .nav-dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--text-muted);
+    transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-item.active .nav-dot { width: 8px; height: 8px; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .nav-item.visited .nav-dot { background: var(--text-dim); }
+  .nav-label {
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
+    transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1); white-space: nowrap;
+  }
+  .nav-item.active .nav-label { color: var(--accent); }
+  .nav-item.visited .nav-label { color: var(--text-dim); }
+  .nav-line { width: 1px; height: 16px; background: var(--text-muted); margin-left: 6.5px; opacity: 0.4; }
+
+  #slide-counter {
+    position: fixed; top: 36px; right: 48px;
+    font-family: 'Fira Code', monospace; font-size: 13px;
+    color: var(--text-dim); z-index: 100; letter-spacing: 0.05em;
+  }
+
+  .slide {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.5s;
+    padding: 60px 60px 60px 200px;
+    z-index: 1;
+  }
+  .slide.active { opacity: 1; visibility: visible; z-index: 10; }
+  .slide-inner {
+    width: 100%; max-width: 1000px;
+    display: flex; flex-direction: column; align-items: center; gap: 24px;
+  }
+
+  .headline {
+    font-family: 'Fraunces', serif; font-optical-sizing: auto;
+    font-weight: 300; font-size: 52px; line-height: 1.15;
+    text-align: center; letter-spacing: -0.02em;
+  }
+  .headline .accent { font-weight: 600; font-style: italic; }
+  .subhead {
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; font-weight: 400;
+    color: var(--text-dim); text-align: center; line-height: 1.6; max-width: 560px;
+  }
+  .label {
+    font-family: 'Fira Code', monospace; font-size: 11px;
+    letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.5;
+  }
+  .hairline { width: 60px; height: 1px; background: var(--text-muted); opacity: 0.5; }
+
+  svg text { font-family: 'Plus Jakarta Sans', sans-serif; }
+  svg .mono-text { font-family: 'Fira Code', monospace; }
+  svg .serif-text { font-family: 'Fraunces', serif; }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .slide.active .anim-1 { animation: fadeInUp 0.6s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .slide.active .anim-2 { animation: fadeInUp 0.6s 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .slide.active .anim-3 { animation: fadeInUp 0.6s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .slide.active .anim-4 { animation: fadeInUp 0.6s 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+  .step-item { transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .step-item.dimmed { opacity: 0.04; }
+  .step-item.highlighted { opacity: 1; }
+  .step-item.soft { opacity: 0.15; }
+
+  .recap-grid {
+    display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 16px;
+  }
+  .recap-row { display: flex; gap: 16px; justify-content: center; }
+  .recap-card {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 20px 16px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg-subtle);
+    transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    width: 190px; text-align: center;
+  }
+  .recap-card.dimmed { opacity: 0.04; border-color: transparent; }
+  .recap-card.highlighted { opacity: 1; border-color: #c7b88a33; }
+  .recap-card.soft { opacity: 0.12; border-color: transparent; }
+  .recap-card .recap-title {
+    font-family: 'Fraunces', serif; font-size: 16px;
+    font-weight: 400; line-height: 1.3; color: var(--ch5);
+  }
+  .recap-card .recap-sub {
+    font-family: 'Fira Code', monospace; font-size: 9px;
+    color: var(--text-dim); letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+
+<div id="chapter-nav"></div>
+<div id="slide-counter">1 / 12</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- CH1: WHY NOW -->
+<!-- ═══════════════════════════════════════════ -->
+
+<!-- Slide 1: Three Forces — single-word labels, lines don't touch text -->
+<div class="slide" data-chapter="0">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch1);">Chapter 01</div>
+    <h1 class="headline anim-2">Three forces — <span class="accent" style="color: var(--ch1);">all at once</span></h1>
+    <div class="hairline anim-3"></div>
+    <svg viewBox="0 0 740 300" width="740" height="300" class="anim-4">
+      <defs>
+        <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#c7956d" stop-opacity="0.15"/>
+          <stop offset="100%" stop-color="#c7956d"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Force 1: Accessibility -->
+      <text x="108" y="44" fill="#c7956d" font-size="13" class="mono-text" text-anchor="end" letter-spacing="0.06em">BETTER UI</text>
+      <circle cx="130" cy="40" r="5" fill="#c7956d" opacity="0.6"/>
+      <line x1="138" y1="44" x2="358" y2="148" stroke="url(#g1)" stroke-width="1.5"/>
+
+      <!-- Force 2: Reliability -->
+      <text x="108" y="154" fill="#c7956d" font-size="13" class="mono-text" text-anchor="end" letter-spacing="0.06em">BETTER AI</text>
+      <circle cx="130" cy="150" r="5" fill="#c7956d" opacity="0.6"/>
+      <line x1="138" y1="150" x2="358" y2="152" stroke="url(#g1)" stroke-width="1.5"/>
+
+      <!-- Force 3: Migration -->
+      <text x="108" y="264" fill="#c7956d" font-size="13" class="mono-text" text-anchor="end" letter-spacing="0.06em">POLITICS</text>
+      <circle cx="130" cy="260" r="5" fill="#c7956d" opacity="0.6"/>
+      <line x1="138" y1="256" x2="358" y2="156" stroke="url(#g1)" stroke-width="1.5"/>
+
+      <!-- Convergence -->
+      <circle cx="370" cy="152" r="12" fill="none" stroke="#c7956d" stroke-width="1.5"/>
+      <circle cx="370" cy="152" r="5" fill="#c7956d"/>
+
+      <!-- Arrow out -->
+      <line x1="386" y1="152" x2="590" y2="152" stroke="#c7956d" stroke-width="1.5" opacity="0.9"/>
+      <polygon points="590,147 606,152 590,157" fill="#c7956d" opacity="0.9"/>
+      <text x="626" y="157" fill="#e8e4dd" font-size="18" class="serif-text" font-style="italic">agents</text>
+    </svg>
+  </div>
+</div>
+
+
+<!-- Slide 2: Logo Hierarchy — what we're talking about -->
+<div class="slide" data-chapter="0">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch1);">The landscape</div>
+    <div class="anim-2" style="display: flex; gap: 100px; align-items: flex-start; justify-content: center; margin-top: 12px;">
+      <!-- Claude column -->
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 0;">
+        <img src="claude.png" alt="Claude" style="width: 72px; height: 72px; border-radius: 14px; opacity: 0.9;">
+        <span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; color: #e8e4dd; font-weight: 500; margin-top: 10px;">Claude</span>
+        <span style="font-family: 'Fira Code', monospace; font-size: 10px; color: #6b6760; letter-spacing: 0.06em; margin-top: 2px;">ANTHROPIC</span>
+        <!-- Connecting line -->
+        <div style="width: 1px; height: 36px; background: linear-gradient(to bottom, #c7956d44, #c7956d22); margin-top: 14px;"></div>
+        <!-- Agent children -->
+        <div style="display: flex; gap: 32px; align-items: flex-start; margin-top: 14px;">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <img src="cowork.jpg" alt="Cowork" style="width: 52px; height: 52px; border-radius: 11px; opacity: 0.85;">
+            <span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; color: #c7956d; font-weight: 500;">Cowork</span>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <img src="claude_code.png" alt="Claude Code" style="width: 96px; height: 52px; border-radius: 11px; opacity: 0.85; object-fit: contain; background: #1a1a1e;">
+            <span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; color: #c7956d; font-weight: 500;">Claude Code</span>
+          </div>
+        </div>
+      </div>
+      <!-- OpenAI column -->
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 0;">
+        <img src="chatgpt.png" alt="ChatGPT" style="width: 72px; height: 72px; border-radius: 14px; opacity: 0.9;">
+        <span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; color: #e8e4dd; font-weight: 500; margin-top: 10px;">ChatGPT</span>
+        <span style="font-family: 'Fira Code', monospace; font-size: 10px; color: #6b6760; letter-spacing: 0.06em; margin-top: 2px;">OPENAI</span>
+        <!-- Connecting line -->
+        <div style="width: 1px; height: 36px; background: linear-gradient(to bottom, #c7956d44, #c7956d22); margin-top: 14px;"></div>
+        <!-- Agent child -->
+        <div style="display: flex; gap: 32px; align-items: flex-start; margin-top: 14px;">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <img src="codex.png" alt="Codex" style="width: 52px; height: 52px; border-radius: 11px; opacity: 0.85;">
+            <span style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; color: #c7956d; font-weight: 500;">Codex</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hairline anim-3" style="margin-top: 28px;"></div>
+    <p class="subhead anim-4" style="margin-top: 4px;">The agent tools built into the platforms you already use.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- CH2: WHAT'S DIFFERENT -->
+<!-- ═══════════════════════════════════════════ -->
+
+<!-- Slide 4: Four Unlocks Overview -->
+<div class="slide" data-chapter="1">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch2);">Chapter 02</div>
+    <h1 class="headline anim-2">Four <span class="accent" style="color: var(--ch2);">unlocks</span></h1>
+    <div class="hairline anim-3"></div>
+    <svg viewBox="0 0 740 180" width="740" height="180" class="anim-4">
+      <text x="90" y="55" fill="#6aada7" font-size="42" class="serif-text" font-weight="200" text-anchor="middle">1</text>
+      <text x="90" y="82" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Files Are</text>
+      <text x="90" y="100" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">the Input</text>
+      <line x1="170" y1="30" x2="170" y2="110" stroke="#1a1a22" stroke-width="1"/>
+      <text x="280" y="55" fill="#6aada7" font-size="42" class="serif-text" font-weight="200" text-anchor="middle">2</text>
+      <text x="280" y="82" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Compounding</text>
+      <text x="280" y="100" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Memory</text>
+      <line x1="370" y1="30" x2="370" y2="110" stroke="#1a1a22" stroke-width="1"/>
+      <text x="460" y="55" fill="#6aada7" font-size="42" class="serif-text" font-weight="200" text-anchor="middle">3</text>
+      <text x="460" y="82" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Multi-System</text>
+      <text x="460" y="100" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Workflows</text>
+      <line x1="560" y1="30" x2="560" y2="110" stroke="#1a1a22" stroke-width="1"/>
+      <text x="650" y="55" fill="#6aada7" font-size="42" class="serif-text" font-weight="200" text-anchor="middle">4</text>
+      <text x="650" y="82" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Orchestrated</text>
+      <text x="650" y="100" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Skills</text>
+      <line x1="40" y1="130" x2="700" y2="130" stroke="#1a1a22" stroke-width="0.5"/>
+      <text x="370" y="160" fill="#6b6760" font-size="12" class="mono-text" text-anchor="middle" letter-spacing="0.06em">some impossible in chat — others impractical</text>
+    </svg>
+  </div>
+</div>
+
+<!-- Slide 5: Unlock 1 — Files (CLEAN RETHINK of left side) -->
+<div class="slide" data-chapter="1">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch2);">Unlock 01 — Your files are the input</div>
+    <svg viewBox="0 0 820 400" width="820" height="400" class="anim-2">
+      <!-- ── CHAT SIDE ── -->
+      <text x="166" y="28" fill="#6b6760" font-size="12" class="mono-text" text-anchor="middle" letter-spacing="0.08em">CHAT</text>
+
+      <!-- Your files — many, dimmed to show they can't all go through -->
+      <g opacity="0.28">
+        <rect x="94" y="50" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="124" y="50" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="154" y="50" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="184" y="50" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="214" y="50" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="94" y="74" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="124" y="74" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="154" y="74" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="184" y="74" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="214" y="74" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="94" y="98" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="124" y="98" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="154" y="98" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="184" y="98" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+        <rect x="214" y="98" width="24" height="18" rx="2" fill="none" stroke="#6b6760" stroke-width="0.8"/>
+      </g>
+
+      <!-- Funnel/bottleneck — files converge to a narrow channel -->
+      <line x1="94" y1="122" x2="146" y2="170" stroke="#3a3834" stroke-width="1" opacity="0.4"/>
+      <line x1="238" y1="122" x2="186" y2="170" stroke="#3a3834" stroke-width="1" opacity="0.4"/>
+      <line x1="146" y1="170" x2="146" y2="208" stroke="#3a3834" stroke-width="1" opacity="0.25"/>
+      <line x1="186" y1="170" x2="186" y2="208" stroke="#3a3834" stroke-width="1" opacity="0.25"/>
+
+      <!-- Single file passing through the bottleneck -->
+      <rect x="152" y="178" width="28" height="20" rx="2" fill="none" stroke="#6b6760" stroke-width="1" opacity="0.5"/>
+      <text x="166" y="192" fill="#6b6760" font-size="7" class="mono-text" text-anchor="middle" opacity="0.6">1</text>
+
+      <!-- Process description -->
+      <text x="166" y="240" fill="#6b6760" font-size="10" class="mono-text" text-anchor="middle" opacity="0.45">upload · copy out · repeat</text>
+
+      <!-- Big "1" contrasting with Agent's "150+" -->
+      <text x="166" y="346" fill="#6b6760" font-size="56" class="serif-text" font-weight="200" text-anchor="middle">1–10</text>
+      <text x="166" y="378" fill="#6b6760" font-size="12" class="mono-text" text-anchor="middle">at a time — you're the bottleneck</text>
+
+      <!-- ── DIVIDER ── -->
+      <line x1="400" y1="16" x2="400" y2="370" stroke="#1a1a22" stroke-width="1"/>
+
+      <!-- ── AGENT SIDE ── -->
+      <text x="620" y="28" fill="#6aada7" font-size="12" class="mono-text" text-anchor="middle" letter-spacing="0.08em">AGENT</text>
+
+      <!-- Same 5x3 file grid as CHAT side — same starting point -->
+      <g opacity="0.28">
+        <rect x="548" y="50" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="578" y="50" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="608" y="50" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="638" y="50" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="668" y="50" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="548" y="74" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="578" y="74" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="608" y="74" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="638" y="74" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="668" y="74" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="548" y="98" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="578" y="98" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="608" y="98" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="638" y="98" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+        <rect x="668" y="98" width="24" height="18" rx="2" fill="none" stroke="#6aada7" stroke-width="0.8"/>
+      </g>
+
+      <!-- Wide open — lines EXPAND outward (inverse of CHAT funnel) -->
+      <line x1="548" y1="122" x2="486" y2="172" stroke="#6aada7" stroke-width="1" opacity="0.35"/>
+      <line x1="692" y1="122" x2="754" y2="172" stroke="#6aada7" stroke-width="1" opacity="0.35"/>
+
+      <!-- Wide channel walls — staying wide (opposite of CHAT's narrow channel) -->
+      <line x1="486" y1="172" x2="486" y2="210" stroke="#6aada7" stroke-width="1" opacity="0.2"/>
+      <line x1="754" y1="172" x2="754" y2="210" stroke="#6aada7" stroke-width="1" opacity="0.2"/>
+
+      <!-- All files flowing through — full-width block showing everything passes -->
+      <g opacity="0.5">
+        <rect x="498" y="178" width="24" height="18" rx="2" fill="#6aada7" opacity="0.1" stroke="#6aada7" stroke-width="0.6"/>
+        <rect x="528" y="178" width="24" height="18" rx="2" fill="#6aada7" opacity="0.1" stroke="#6aada7" stroke-width="0.6"/>
+        <rect x="558" y="178" width="24" height="18" rx="2" fill="#6aada7" opacity="0.1" stroke="#6aada7" stroke-width="0.6"/>
+        <rect x="588" y="178" width="24" height="18" rx="2" fill="#6aada7" opacity="0.1" stroke="#6aada7" stroke-width="0.6"/>
+        <rect x="618" y="178" width="24" height="18" rx="2" fill="#6aada7" opacity="0.1" stroke="#6aada7" stroke-width="0.6"/>
+        <rect x="648" y="178" width="24" height="18" rx="2" fill="#6aada7" opacity="0.1" stroke="#6aada7" stroke-width="0.6"/>
+        <rect x="678" y="178" width="24" height="18" rx="2" fill="#6aada7" opacity="0.1" stroke="#6aada7" stroke-width="0.6"/>
+        <rect x="708" y="178" width="24" height="18" rx="2" fill="#6aada7" opacity="0.1" stroke="#6aada7" stroke-width="0.6"/>
+      </g>
+
+      <!-- AI circle below the wide opening -->
+      <circle cx="620" cy="240" r="20" fill="#08080c" stroke="#6aada7" stroke-width="1.5"/>
+      <text x="620" y="245" fill="#6aada7" font-size="12" text-anchor="middle" font-weight="500">AI</text>
+
+      <!-- Label -->
+      <text x="620" y="280" fill="#6aada7" font-size="11" class="mono-text" text-anchor="middle" opacity="0.6">reads + writes directly</text>
+
+      <!-- Big "150+" -->
+      <text x="620" y="346" fill="#6aada7" font-size="56" class="serif-text" font-weight="200" text-anchor="middle">150+</text>
+      <text x="620" y="378" fill="#6b6760" font-size="12" class="mono-text" text-anchor="middle">files at once — direct access</text>
+    </svg>
+  </div>
+</div>
+
+<!-- Slide 6: Unlock 2 — Memory (trimmed, curve moved down-right) -->
+<div class="slide" data-chapter="1">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch2);">Unlock 02 — Compounding memory</div>
+    <svg viewBox="0 0 780 380" width="780" height="380" class="anim-2">
+      <!-- CHAT MEMORY -->
+      <text x="180" y="30" fill="#6b6760" font-size="11" class="mono-text" text-anchor="middle" letter-spacing="0.08em">CHAT MEMORY</text>
+      <rect x="70" y="60" width="220" height="36" rx="4" fill="#0f0f16" stroke="#2a2a32" stroke-width="0.5"/>
+      <text x="180" y="83" fill="#6b6760" font-size="13" text-anchor="middle">Name</text>
+      <rect x="70" y="106" width="220" height="36" rx="4" fill="#0f0f16" stroke="#2a2a32" stroke-width="0.5"/>
+      <text x="180" y="129" fill="#6b6760" font-size="13" text-anchor="middle">Role</text>
+      <rect x="70" y="152" width="220" height="36" rx="4" fill="#0f0f16" stroke="#2a2a32" stroke-width="0.5"/>
+      <text x="180" y="175" fill="#6b6760" font-size="13" text-anchor="middle">Industry</text>
+      <rect x="70" y="210" width="220" height="36" rx="4" fill="#0f0f16" stroke="#1a1a22" stroke-width="0.5"/>
+      <text x="180" y="233" fill="#3a3834" font-size="13" text-anchor="middle">Same across sessions</text>
+      <line x1="70" y1="290" x2="290" y2="290" stroke="#3a3834" stroke-width="1.5"/>
+      <text x="180" y="316" fill="#3a3834" font-size="11" class="mono-text" text-anchor="middle">shallow · static</text>
+
+      <!-- DIVIDER -->
+      <line x1="390" y1="20" x2="390" y2="350" stroke="#1a1a22" stroke-width="1"/>
+
+      <!-- AGENT MEMORY -->
+      <text x="590" y="30" fill="#6aada7" font-size="11" class="mono-text" text-anchor="middle" letter-spacing="0.08em">AGENT MEMORY</text>
+      <!-- CLAUDE.md box -->
+      <rect x="470" y="56" width="240" height="100" rx="4" fill="#070d0c" stroke="#6aada7" stroke-width="0.8"/>
+      <text x="488" y="78" fill="#6aada7" font-size="12" class="mono-text">CLAUDE.md</text>
+      <line x1="470" y1="88" x2="710" y2="88" stroke="#6aada7" stroke-width="0.3" opacity="0.4"/>
+      <text x="488" y="108" fill="#6b6760" font-size="11" class="mono-text">+ formatting rules</text>
+      <text x="488" y="126" fill="#6b6760" font-size="11" class="mono-text">+ client quirks</text>
+      <text x="488" y="144" fill="#6aada7" font-size="11" class="mono-text" opacity="0.5">+ correction from session 14...</text>
+
+      <!-- Curve — moved down with more space, and shifted right -->
+      <path d="M 500 330 Q 550 328, 590 316 Q 640 294, 670 254 Q 696 210, 710 180" fill="none" stroke="#6aada7" stroke-width="2"/>
+      <text x="500" y="352" fill="#6b6760" font-size="10" class="mono-text">session 1</text>
+      <text x="714" y="196" fill="#6aada7" font-size="10" class="mono-text">session 20</text>
+      <text x="590" y="376" fill="#6aada7" font-size="11" class="mono-text" text-anchor="middle">deep · compounding · autonomous</text>
+    </svg>
+  </div>
+</div>
+
+<!-- Slide 7: Unlock 3 — Multi-System -->
+<div class="slide" data-chapter="1">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch2);">Unlock 03</div>
+    <h1 class="headline anim-2" style="font-size: 36px;">One input → <span class="accent" style="color: var(--ch2);">everything handled</span></h1>
+    <svg viewBox="0 0 780 310" width="780" height="310" class="anim-3">
+      <!-- Center -->
+      <rect x="290" y="115" width="200" height="60" rx="6" fill="#0f1a18" stroke="#6aada7" stroke-width="1.5"/>
+      <text x="390" y="142" fill="#e8e4dd" font-size="13" text-anchor="middle" font-weight="500">Meeting Transcript</text>
+      <text x="390" y="161" fill="#6aada7" font-size="10" class="mono-text" text-anchor="middle">single input</text>
+
+      <!-- Gmail — top left -->
+      <rect x="46" y="14" width="130" height="40" rx="4" fill="#0f0f16" stroke="#6aada7" stroke-width="0.8"/>
+      <text x="111" y="39" fill="#6aada7" font-size="11" text-anchor="middle" class="mono-text">Gmail draft</text>
+      <line x1="176" y1="40" x2="290" y2="115" stroke="#6aada7" stroke-width="0.8" opacity="0.5"/>
+
+      <!-- Calendar — top right -->
+      <rect x="574" y="14" width="130" height="40" rx="4" fill="#0f0f16" stroke="#6aada7" stroke-width="0.8"/>
+      <text x="639" y="39" fill="#6aada7" font-size="11" text-anchor="middle" class="mono-text">Calendar</text>
+      <line x1="574" y1="40" x2="490" y2="115" stroke="#6aada7" stroke-width="0.8" opacity="0.5"/>
+
+      <!-- CRM — right -->
+      <rect x="610" y="190" width="130" height="40" rx="4" fill="#0f0f16" stroke="#6aada7" stroke-width="0.8"/>
+      <text x="675" y="215" fill="#6aada7" font-size="11" text-anchor="middle" class="mono-text">CRM update</text>
+      <line x1="610" y1="210" x2="490" y2="150" stroke="#6aada7" stroke-width="0.8" opacity="0.5"/>
+
+      <!-- Action items — left -->
+      <rect x="30" y="190" width="140" height="40" rx="4" fill="#0f0f16" stroke="#6aada7" stroke-width="0.8"/>
+      <text x="100" y="215" fill="#6aada7" font-size="11" text-anchor="middle" class="mono-text">Action items</text>
+      <line x1="170" y1="210" x2="290" y2="150" stroke="#6aada7" stroke-width="0.8" opacity="0.5"/>
+
+    </svg>
+  </div>
+</div>
+
+<!-- Slide 8: Unlock 4 — Skills (removed "with competitive context") -->
+<div class="slide" data-chapter="1">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch2);">Unlock 04</div>
+    <h1 class="headline anim-2" style="font-size: 36px;">Skills — <span class="accent" style="color: var(--ch2);">orchestrated expertise</span></h1>
+    <svg viewBox="0 0 780 330" width="780" height="330" class="anim-3">
+      <rect x="290" y="10" width="200" height="48" rx="5" fill="#0f1a18" stroke="#6aada7" stroke-width="1.5"/>
+      <text x="390" y="32" fill="#6aada7" font-size="11" class="mono-text" text-anchor="middle">CLAUDE.md</text>
+      <text x="390" y="48" fill="#6b6760" font-size="9" class="mono-text" text-anchor="middle">orchestrator</text>
+      <rect x="590" y="14" width="170" height="28" rx="14" fill="#6aada7" opacity="0.08" stroke="#6aada7" stroke-width="0.6"/>
+      <text x="675" y="32" fill="#6aada7" font-size="9" class="mono-text" text-anchor="middle" letter-spacing="0.04em">parallel via sub-agents</text>
+
+      <line x1="330" y1="58" x2="160" y2="128" stroke="#6aada7" stroke-width="0.8" opacity="0.35"/>
+      <line x1="390" y1="58" x2="390" y2="128" stroke="#6aada7" stroke-width="0.8" opacity="0.35"/>
+      <line x1="450" y1="58" x2="620" y2="128" stroke="#6aada7" stroke-width="0.8" opacity="0.35"/>
+
+      <rect x="70" y="128" width="180" height="64" rx="5" fill="#0f0f16" stroke="#6aada7" stroke-width="0.8" opacity="0.7"/>
+      <text x="160" y="154" fill="#e8e4dd" font-size="12" text-anchor="middle" font-weight="500">Intake Analysis</text>
+      <text x="160" y="174" fill="#6b6760" font-size="10" text-anchor="middle" class="mono-text">extract requirements</text>
+
+      <rect x="300" y="128" width="180" height="64" rx="5" fill="#0f0f16" stroke="#6aada7" stroke-width="0.8" opacity="0.7"/>
+      <text x="390" y="154" fill="#e8e4dd" font-size="12" text-anchor="middle" font-weight="500">Competitive Research</text>
+      <text x="390" y="174" fill="#6b6760" font-size="10" text-anchor="middle" class="mono-text">market context</text>
+
+      <rect x="530" y="128" width="180" height="64" rx="5" fill="#0f0f16" stroke="#6aada7" stroke-width="0.8" opacity="0.7"/>
+      <text x="620" y="154" fill="#e8e4dd" font-size="12" text-anchor="middle" font-weight="500">Proposal Formatting</text>
+      <text x="620" y="174" fill="#6b6760" font-size="10" text-anchor="middle" class="mono-text">branded template</text>
+
+      <line x1="160" y1="192" x2="340" y2="258" stroke="#6aada7" stroke-width="0.5" opacity="0.25"/>
+      <line x1="390" y1="192" x2="390" y2="258" stroke="#6aada7" stroke-width="0.5" opacity="0.25"/>
+      <line x1="620" y1="192" x2="440" y2="258" stroke="#6aada7" stroke-width="0.5" opacity="0.25"/>
+
+      <rect x="310" y="258" width="160" height="44" rx="5" fill="#6aada7" opacity="0.12" stroke="#6aada7" stroke-width="1"/>
+      <text x="390" y="284" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Finished Proposal</text>
+    </svg>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- CH3: WHEN TO USE WHICH -->
+<!-- ═══════════════════════════════════════════ -->
+
+<!-- Slide 10: Combined Decision (subtext removed, numbers aligned) -->
+<div class="slide" data-chapter="2" id="decision-slide">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch3);">Chapter 03</div>
+    <svg viewBox="0 0 820 340" width="820" height="340" class="anim-2">
+      <text x="200" y="28" fill="#b87a8a" font-size="13" class="serif-text" text-anchor="middle" font-weight="400" opacity="0.6">Stay in chat</text>
+      <line x1="60" y1="42" x2="340" y2="42" stroke="#1a1a22" stroke-width="0.5"/>
+
+      <!-- Left boxes: number + title vertically centered, no subtext -->
+      <g class="step-item dimmed" data-decision="0">
+        <rect x="60" y="54" width="280" height="44" rx="5" fill="#0f0f16" stroke="#b87a8a" stroke-width="0.6" opacity="0.7"/>
+        <text x="88" y="82" fill="#b87a8a" font-size="18" class="serif-text" font-weight="200" dominant-baseline="central" y="76">01</text>
+        <text x="120" y="76" fill="#e8e4dd" font-size="13" font-weight="500" dominant-baseline="central">Conversational / iterating</text>
+      </g>
+      <g class="step-item dimmed" data-decision="1">
+        <rect x="60" y="106" width="280" height="44" rx="5" fill="#0f0f16" stroke="#b87a8a" stroke-width="0.6" opacity="0.7"/>
+        <text x="88" y="128" fill="#b87a8a" font-size="18" class="serif-text" font-weight="200" dominant-baseline="central">02</text>
+        <text x="120" y="128" fill="#e8e4dd" font-size="13" font-weight="500" dominant-baseline="central">Everything fits in the window</text>
+      </g>
+      <g class="step-item dimmed" data-decision="2">
+        <rect x="60" y="158" width="280" height="44" rx="5" fill="#0f0f16" stroke="#b87a8a" stroke-width="0.6" opacity="0.7"/>
+        <text x="88" y="180" fill="#b87a8a" font-size="18" class="serif-text" font-weight="200" dominant-baseline="central">03</text>
+        <text x="120" y="180" fill="#e8e4dd" font-size="13" font-weight="500" dominant-baseline="central">One-off task</text>
+      </g>
+      <g class="step-item dimmed" data-decision="3">
+        <rect x="60" y="210" width="280" height="44" rx="5" fill="#0f0f16" stroke="#b87a8a" stroke-width="0.6" opacity="0.7"/>
+        <text x="88" y="232" fill="#b87a8a" font-size="18" class="serif-text" font-weight="200" dominant-baseline="central">04</text>
+        <text x="120" y="232" fill="#e8e4dd" font-size="13" font-weight="500" dominant-baseline="central">Team collaboration</text>
+      </g>
+
+      <line x1="410" y1="20" x2="410" y2="310" stroke="#1a1a22" stroke-width="1"/>
+
+      <text x="610" y="28" fill="#b87a8a" font-size="13" class="serif-text" text-anchor="middle" font-weight="600" font-style="italic">Switch to agent</text>
+      <line x1="470" y1="42" x2="750" y2="42" stroke="#1a1a22" stroke-width="0.5"/>
+
+      <g class="step-item dimmed" data-decision="4">
+        <rect x="470" y="54" width="280" height="66" rx="5" fill="#0f0f16" stroke="#b87a8a" stroke-width="0.8"/>
+        <text x="498" y="88" fill="#b87a8a" font-size="26" class="serif-text" font-weight="200" dominant-baseline="central">10+</text>
+        <text x="546" y="82" fill="#e8e4dd" font-size="13" font-weight="500">files or 100s of pages</text>
+        <text x="546" y="102" fill="#6b6760" font-size="10" class="mono-text">volume exceeds the chat window</text>
+      </g>
+      <g class="step-item dimmed" data-decision="5">
+        <rect x="470" y="132" width="280" height="66" rx="5" fill="#0f0f16" stroke="#b87a8a" stroke-width="0.8"/>
+        <text x="498" y="166" fill="#b87a8a" font-size="26" class="serif-text" font-weight="200" dominant-baseline="central">3+</text>
+        <text x="534" y="160" fill="#e8e4dd" font-size="13" font-weight="500">systems involved</text>
+        <text x="534" y="180" fill="#6b6760" font-size="10" class="mono-text">repeated + multi-system execution</text>
+      </g>
+      <g class="step-item dimmed" data-decision="6">
+        <rect x="470" y="210" width="280" height="66" rx="5" fill="#0f0f16" stroke="#b87a8a" stroke-width="0.8"/>
+        <text x="498" y="244" fill="#b87a8a" font-size="26" class="serif-text" font-weight="200" dominant-baseline="central">20+</text>
+        <text x="548" y="238" fill="#e8e4dd" font-size="13" font-weight="500">sessions of context</text>
+        <text x="548" y="258" fill="#6b6760" font-size="10" class="mono-text">compounding insights over time</text>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<!-- Slide 11: Spectrum (line added back, arrow removed, text simplified) -->
+<div class="slide" data-chapter="2">
+  <div class="slide-inner">
+    <svg viewBox="0 0 800 300" width="800" height="300" class="anim-1">
+      <defs>
+        <linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#6b6760"/>
+          <stop offset="100%" stop-color="#b87a8a"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Visible connecting line -->
+      <line x1="88" y1="140" x2="712" y2="140" stroke="#b87a8a" stroke-width="2" opacity="0.35"/>
+
+      <!-- Chat end -->
+      <circle cx="80" cy="140" r="8" fill="#0f0f16" stroke="#6b6760" stroke-width="1.5"/>
+      <text x="80" y="116" fill="#e8e4dd" font-size="16" class="serif-text" text-anchor="middle">Chat</text>
+      <text x="80" y="174" fill="#6b6760" font-size="10" class="mono-text" text-anchor="middle">brainstorm</text>
+      <text x="80" y="188" fill="#6b6760" font-size="10" class="mono-text" text-anchor="middle">iterate</text>
+      <text x="80" y="202" fill="#6b6760" font-size="10" class="mono-text" text-anchor="middle">one-off</text>
+
+      <!-- Text only, no arrow -->
+      <text x="400" y="96" fill="#b87a8a" font-size="13" text-anchor="middle" font-style="italic" opacity="0.7">graduate over time</text>
+
+      <!-- Dots along spectrum -->
+      <circle cx="240" cy="140" r="4" fill="#6b6760" opacity="0.4"/>
+      <circle cx="400" cy="140" r="4" fill="#8a7a7a" opacity="0.5"/>
+      <circle cx="560" cy="140" r="4" fill="#b87a8a" opacity="0.6"/>
+
+      <!-- Agent end -->
+      <circle cx="720" cy="140" r="8" fill="#0f0f16" stroke="#b87a8a" stroke-width="1.5"/>
+      <text x="720" y="116" fill="#b87a8a" font-size="16" class="serif-text" text-anchor="middle" font-weight="600" font-style="italic">Agent</text>
+      <text x="720" y="174" fill="#b87a8a" font-size="10" class="mono-text" text-anchor="middle" opacity="0.7">delegate</text>
+      <text x="720" y="188" fill="#b87a8a" font-size="10" class="mono-text" text-anchor="middle" opacity="0.7">automate</text>
+      <text x="720" y="202" fill="#b87a8a" font-size="10" class="mono-text" text-anchor="middle" opacity="0.7">compound</text>
+
+      <!-- Bottom callout -->
+      <line x1="240" y1="244" x2="560" y2="244" stroke="#1a1a22" stroke-width="0.5"/>
+      <text x="400" y="276" fill="#b87a8a" font-size="14" text-anchor="middle" font-style="italic">Already included in ChatGPT and Claude.</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- CH4: YOUR FIRST TIME -->
+<!-- ═══════════════════════════════════════════ -->
+
+<!-- Slide 12: Four Steps -->
+<div class="slide" data-chapter="3">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch4);">Chapter 04</div>
+    <h1 class="headline anim-2" style="font-size: 40px;">Your <span class="accent" style="color: var(--ch4);">first session</span></h1>
+    <svg viewBox="0 0 780 240" width="780" height="240" class="anim-3">
+      <circle cx="100" cy="80" r="28" fill="none" stroke="#8aab72" stroke-width="1.5"/>
+      <text x="100" y="87" fill="#8aab72" font-size="22" class="serif-text" text-anchor="middle" font-weight="300">1</text>
+      <text x="100" y="128" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Open the tab</text>
+      <text x="100" y="148" fill="#6b6760" font-size="11" text-anchor="middle" class="mono-text">Cowork / Codex</text>
+      <line x1="132" y1="80" x2="218" y2="80" stroke="#8aab72" stroke-width="0.5" opacity="0.4"/>
+
+      <circle cx="250" cy="80" r="28" fill="none" stroke="#8aab72" stroke-width="1.5"/>
+      <text x="250" y="87" fill="#8aab72" font-size="22" class="serif-text" text-anchor="middle" font-weight="300">2</text>
+      <text x="250" y="128" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Pick a folder</text>
+      <text x="250" y="148" fill="#6b6760" font-size="11" text-anchor="middle" class="mono-text">copy files — sandbox</text>
+      <line x1="282" y1="80" x2="368" y2="80" stroke="#8aab72" stroke-width="0.5" opacity="0.4"/>
+
+      <circle cx="400" cy="80" r="28" fill="none" stroke="#8aab72" stroke-width="1.5"/>
+      <text x="400" y="87" fill="#8aab72" font-size="22" class="serif-text" text-anchor="middle" font-weight="300">3</text>
+      <text x="400" y="128" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Give it a task</text>
+      <text x="400" y="148" fill="#6b6760" font-size="11" text-anchor="middle" class="mono-text">plain English</text>
+      <line x1="432" y1="80" x2="518" y2="80" stroke="#8aab72" stroke-width="0.5" opacity="0.4"/>
+
+      <circle cx="550" cy="80" r="28" fill="none" stroke="#8aab72" stroke-width="1.5"/>
+      <text x="550" y="87" fill="#8aab72" font-size="22" class="serif-text" text-anchor="middle" font-weight="300">4</text>
+      <text x="550" y="128" fill="#e8e4dd" font-size="14" text-anchor="middle" font-weight="500">Watch</text>
+      <text x="550" y="148" fill="#6b6760" font-size="11" text-anchor="middle" class="mono-text">work appears in folder</text>
+
+      <line x1="550" y1="162" x2="550" y2="186" stroke="#8aab72" stroke-width="0.5" opacity="0.4"/>
+      <rect x="484" y="188" width="132" height="34" rx="6" fill="#8aab72" opacity="0.08" stroke="#8aab72" stroke-width="0.8"/>
+      <text x="550" y="210" fill="#8aab72" font-size="13" text-anchor="middle" font-style="italic" font-weight="500">it clicks</text>
+    </svg>
+  </div>
+</div>
+
+<!-- Slide 13: What to Try -->
+<div class="slide" data-chapter="3">
+  <div class="slide-inner">
+    <h1 class="headline anim-1" style="font-size: 36px;">What to try <span class="accent" style="color: var(--ch4);">first</span></h1>
+    <svg viewBox="0 0 780 210" width="780" height="210" class="anim-2">
+      <rect x="20" y="16" width="230" height="170" rx="6" fill="#0f0f16" stroke="#8aab72" stroke-width="0.8" opacity="0.7"/>
+      <text x="135" y="46" fill="#8aab72" font-size="12" class="mono-text" text-anchor="middle" letter-spacing="0.06em">FILE ORGANIZATION</text>
+      <line x1="50" y1="58" x2="220" y2="58" stroke="#1a1a22" stroke-width="0.5"/>
+      <rect x="100" y="74" width="70" height="46" rx="4" fill="#0f1a18" stroke="#8aab72" stroke-width="0.5" opacity="0.5"/>
+      <rect x="100" y="68" width="30" height="10" rx="2" fill="#0f1a18" stroke="#8aab72" stroke-width="0.5" opacity="0.5"/>
+      <rect x="110" y="84" width="20" height="3" rx="1" fill="#8aab72" opacity="0.3"/>
+      <rect x="110" y="91" width="28" height="3" rx="1" fill="#8aab72" opacity="0.3"/>
+      <rect x="110" y="98" width="16" height="3" rx="1" fill="#8aab72" opacity="0.3"/>
+      <rect x="110" y="105" width="24" height="3" rx="1" fill="#8aab72" opacity="0.3"/>
+      <text x="135" y="148" fill="#e8e4dd" font-size="12" text-anchor="middle">Sort by type, rename,</text>
+      <text x="135" y="166" fill="#e8e4dd" font-size="12" text-anchor="middle">build a summary</text>
+
+      <rect x="275" y="16" width="230" height="170" rx="6" fill="#0f0f16" stroke="#8aab72" stroke-width="0.8" opacity="0.7"/>
+      <text x="390" y="46" fill="#8aab72" font-size="12" class="mono-text" text-anchor="middle" letter-spacing="0.06em">RECEIPT PROCESSING</text>
+      <line x1="305" y1="58" x2="475" y2="58" stroke="#1a1a22" stroke-width="0.5"/>
+      <rect x="355" y="74" width="70" height="46" rx="4" fill="#0f1a18" stroke="#8aab72" stroke-width="0.5" opacity="0.5"/>
+      <line x1="355" y1="88" x2="425" y2="88" stroke="#8aab72" stroke-width="0.3" opacity="0.3"/>
+      <line x1="355" y1="102" x2="425" y2="102" stroke="#8aab72" stroke-width="0.3" opacity="0.3"/>
+      <line x1="385" y1="74" x2="385" y2="120" stroke="#8aab72" stroke-width="0.3" opacity="0.3"/>
+      <text x="390" y="148" fill="#e8e4dd" font-size="12" text-anchor="middle">Extract dates, vendors,</text>
+      <text x="390" y="166" fill="#e8e4dd" font-size="12" text-anchor="middle">amounts → spreadsheet</text>
+
+      <rect x="530" y="16" width="230" height="170" rx="6" fill="#0f0f16" stroke="#8aab72" stroke-width="0.8" opacity="0.7"/>
+      <text x="645" y="46" fill="#8aab72" font-size="12" class="mono-text" text-anchor="middle" letter-spacing="0.06em">CONSOLIDATION</text>
+      <line x1="560" y1="58" x2="730" y2="58" stroke="#1a1a22" stroke-width="0.5"/>
+      <rect x="600" y="72" width="30" height="18" rx="2" fill="#0f1a18" stroke="#8aab72" stroke-width="0.4" opacity="0.4"/>
+      <rect x="640" y="72" width="30" height="18" rx="2" fill="#0f1a18" stroke="#8aab72" stroke-width="0.4" opacity="0.4"/>
+      <rect x="600" y="98" width="30" height="18" rx="2" fill="#0f1a18" stroke="#8aab72" stroke-width="0.4" opacity="0.4"/>
+      <line x1="630" y1="82" x2="660" y2="106" stroke="#8aab72" stroke-width="0.4" opacity="0.3"/>
+      <line x1="670" y1="82" x2="660" y2="106" stroke="#8aab72" stroke-width="0.4" opacity="0.3"/>
+      <line x1="630" y1="108" x2="660" y2="106" stroke="#8aab72" stroke-width="0.4" opacity="0.3"/>
+      <circle cx="660" cy="106" r="5" fill="#8aab72" opacity="0.2" stroke="#8aab72" stroke-width="0.5"/>
+      <text x="645" y="148" fill="#e8e4dd" font-size="12" text-anchor="middle">Multiple files → one</text>
+      <text x="645" y="166" fill="#e8e4dd" font-size="12" text-anchor="middle">master document</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- CH5: RECAP — 3 on top, 2 on bottom -->
+<!-- ═══════════════════════════════════════════ -->
+
+<div class="slide" data-chapter="4" id="recap-slide">
+  <div class="slide-inner">
+    <div class="label anim-1" style="color: var(--ch5);">Recap</div>
+    <div class="recap-grid anim-2">
+      <!-- Top row: 3 cards -->
+      <div class="recap-row">
+        <div class="recap-card step-item dimmed" data-recap="0">
+          <svg viewBox="0 0 60 50" width="56" height="46">
+            <line x1="8" y1="10" x2="36" y2="25" stroke="#c7b88a" stroke-width="1.2" opacity="0.7"/>
+            <line x1="8" y1="25" x2="36" y2="25" stroke="#c7b88a" stroke-width="1.2" opacity="0.7"/>
+            <line x1="8" y1="40" x2="36" y2="25" stroke="#c7b88a" stroke-width="1.2" opacity="0.7"/>
+            <circle cx="36" cy="25" r="4" fill="#c7b88a"/>
+            <line x1="42" y1="25" x2="56" y2="25" stroke="#c7b88a" stroke-width="1.2"/>
+            <polygon points="54,22 58,25 54,28" fill="#c7b88a"/>
+          </svg>
+          <div class="recap-title">Three forces converged</div>
+          <div class="recap-sub">better ui · better ai · politics</div>
+        </div>
+
+        <div class="recap-card step-item dimmed" data-recap="1">
+          <svg viewBox="0 0 60 50" width="56" height="46">
+            <rect x="4" y="14" width="10" height="24" rx="2" fill="#c7b88a" opacity="0.15" stroke="#c7b88a" stroke-width="0.8"/>
+            <rect x="18" y="9" width="10" height="29" rx="2" fill="#c7b88a" opacity="0.25" stroke="#c7b88a" stroke-width="0.8"/>
+            <rect x="32" y="4" width="10" height="34" rx="2" fill="#c7b88a" opacity="0.4" stroke="#c7b88a" stroke-width="0.8"/>
+            <rect x="46" y="0" width="10" height="38" rx="2" fill="#c7b88a" opacity="0.6" stroke="#c7b88a" stroke-width="0.8"/>
+          </svg>
+          <div class="recap-title">Four agent unlocks</div>
+          <div class="recap-sub">files · memory · systems · skills</div>
+        </div>
+
+        <div class="recap-card step-item dimmed" data-recap="2">
+          <svg viewBox="0 0 60 50" width="56" height="46">
+            <line x1="6" y1="25" x2="54" y2="25" stroke="#c7b88a" stroke-width="1.5" opacity="0.5"/>
+            <circle cx="6" cy="25" r="4" fill="none" stroke="#c7b88a" stroke-width="1"/>
+            <circle cx="54" cy="25" r="4" fill="#c7b88a"/>
+            <polygon points="36,22 42,25 36,28" fill="#c7b88a" opacity="0.5"/>
+          </svg>
+          <div class="recap-title">Tasks graduate naturally</div>
+          <div class="recap-sub">chat → agent over time</div>
+        </div>
+      </div>
+
+      <!-- Bottom row: 2 cards -->
+      <div class="recap-row">
+        <div class="recap-card step-item dimmed" data-recap="3">
+          <svg viewBox="0 0 60 50" width="56" height="46">
+            <rect x="6" y="10" width="48" height="30" rx="4" fill="none" stroke="#c7b88a" stroke-width="1"/>
+            <rect x="6" y="10" width="48" height="10" rx="4" fill="#c7b88a" opacity="0.1"/>
+            <rect x="10" y="13" width="14" height="5" rx="2" fill="none" stroke="#c7b88a" stroke-width="0.6" opacity="0.4"/>
+            <rect x="28" y="13" width="14" height="5" rx="2" fill="#c7b88a" opacity="0.2" stroke="#c7b88a" stroke-width="0.8"/>
+          </svg>
+          <div class="recap-title">Already in your app</div>
+          <div class="recap-sub">open the other tab</div>
+        </div>
+
+        <div class="recap-card step-item dimmed" data-recap="4">
+          <svg viewBox="0 0 60 50" width="56" height="46">
+            <rect x="10" y="8" width="40" height="32" rx="4" fill="#c7b88a" opacity="0.08" stroke="#c7b88a" stroke-width="1"/>
+            <rect x="10" y="2" width="18" height="10" rx="3" fill="none" stroke="#c7b88a" stroke-width="0.8"/>
+            <rect x="18" y="18" width="16" height="2" rx="1" fill="#c7b88a" opacity="0.3"/>
+            <rect x="18" y="24" width="22" height="2" rx="1" fill="#c7b88a" opacity="0.3"/>
+            <rect x="18" y="30" width="12" height="2" rx="1" fill="#c7b88a" opacity="0.3"/>
+          </svg>
+          <div class="recap-title">One folder. One task.</div>
+          <div class="recap-sub">start this week</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+(function() {
+  const chapters = [
+    { name: 'Why Now', color: '#c7956d' },
+    { name: 'What\'s Different', color: '#6aada7' },
+    { name: 'When to Use Which', color: '#b87a8a' },
+    { name: 'Your First Time', color: '#8aab72' },
+    { name: 'Recap', color: '#c7b88a' }
+  ];
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let currentSlide = 0;
+  let decisionIndex = -1;
+  const totalDecisionItems = 7;
+  let recapIndex = -1;
+  const totalRecapItems = 5;
+
+  const nav = document.getElementById('chapter-nav');
+  chapters.forEach((ch, i) => {
+    if (i > 0) { const l = document.createElement('div'); l.className = 'nav-line'; nav.appendChild(l); }
+    const item = document.createElement('div');
+    item.className = 'nav-item'; item.dataset.chapter = i;
+    item.style.setProperty('--accent', ch.color);
+    item.innerHTML = `<div class="nav-dot-wrap"><div class="nav-dot"></div></div><div class="nav-label">${ch.name}</div>`;
+    item.addEventListener('click', () => {
+      for (let s = 0; s < totalSlides; s++) { if (parseInt(slides[s].dataset.chapter) === i) { goToSlide(s); break; } }
+    });
+    nav.appendChild(item);
+  });
+
+  function updateNav() {
+    const cc = parseInt(slides[currentSlide].dataset.chapter);
+    document.querySelectorAll('.nav-item').forEach(item => {
+      const ch = parseInt(item.dataset.chapter);
+      item.classList.remove('active', 'visited');
+      item.style.setProperty('--accent', chapters[ch].color);
+      if (ch === cc) item.classList.add('active');
+      else if (ch < cc) item.classList.add('visited');
+    });
+  }
+  function updateCounter() { document.getElementById('slide-counter').textContent = `${currentSlide + 1} / ${totalSlides}`; }
+
+  function resetSteps(el) {
+    el.querySelectorAll('.step-item').forEach(s => { s.classList.remove('highlighted', 'soft'); s.classList.add('dimmed'); });
+  }
+  function highlightStep(el, idx, attr) {
+    el.querySelectorAll(`.step-item[data-${attr}]`).forEach(s => {
+      const i = parseInt(s.dataset[attr]);
+      s.classList.remove('dimmed', 'highlighted', 'soft');
+      s.classList.add(i === idx ? 'highlighted' : 'soft');
+    });
+  }
+
+  function goToSlide(index) {
+    if (index < 0 || index >= totalSlides) return;
+    slides[currentSlide].classList.remove('active');
+    currentSlide = index;
+    slides[currentSlide].classList.add('active');
+    updateNav(); updateCounter();
+    if (slides[currentSlide].id === 'decision-slide') { decisionIndex = -1; resetSteps(slides[currentSlide]); }
+    if (slides[currentSlide].id === 'recap-slide') { recapIndex = -1; resetSteps(slides[currentSlide]); }
+  }
+
+  function stepNav(dir, idx, total, el, attr) {
+    if (dir === 'right') {
+      if (idx < total - 1) { const n = idx + 1; highlightStep(el, n, attr); return [true, n]; }
+      return [false, idx];
+    } else {
+      if (idx > 0) { const n = idx - 1; highlightStep(el, n, attr); return [true, n]; }
+      if (idx === 0) { resetSteps(el); return [true, -1]; }
+      return [false, idx];
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (slides[currentSlide].id === 'decision-slide') {
+        const [c, n] = stepNav('right', decisionIndex, totalDecisionItems, slides[currentSlide], 'decision');
+        decisionIndex = n; if (c) return;
+        if (currentSlide < totalSlides - 1) goToSlide(currentSlide + 1); return;
+      }
+      if (slides[currentSlide].id === 'recap-slide') {
+        const [c, n] = stepNav('right', recapIndex, totalRecapItems, slides[currentSlide], 'recap');
+        recapIndex = n; if (c) return; return;
+      }
+      if (currentSlide < totalSlides - 1) goToSlide(currentSlide + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (slides[currentSlide].id === 'decision-slide') {
+        const [c, n] = stepNav('left', decisionIndex, totalDecisionItems, slides[currentSlide], 'decision');
+        decisionIndex = n; if (c) return;
+        if (currentSlide > 0) goToSlide(currentSlide - 1); return;
+      }
+      if (slides[currentSlide].id === 'recap-slide') {
+        const [c, n] = stepNav('left', recapIndex, totalRecapItems, slides[currentSlide], 'recap');
+        recapIndex = n; if (c) return;
+        if (currentSlide > 0) goToSlide(currentSlide - 1); return;
+      }
+      if (currentSlide > 0) goToSlide(currentSlide - 1);
+    }
+  });
+
+  slides[0].classList.add('active');
+  updateNav(); updateCounter();
+})();
+</script>
+</body>
+</html>
